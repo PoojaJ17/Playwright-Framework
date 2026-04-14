@@ -6,10 +6,10 @@
  * Credentials are loaded from config/credentials.json and decrypted at runtime.
  */
 
-import { expect } from '@playwright/test';
 import { BasePage } from './BasePage.js';
 import credentialsData from '../config/credentials.json' assert { type: 'json' };
 import { loadCredentials } from '../utils/cryptoService.js';
+import { buildCommonStrategies } from '../utils/selfHealingLocator.js';
 
 export class LoginPage extends BasePage {
   /** @param {import('@playwright/test').Page} page */
@@ -21,27 +21,15 @@ export class LoginPage extends BasePage {
     // testIdAttribute is set to 'data-test' in playwright.config.js so
     // getByTestId maps directly to SauceDemo's data-test attributes.
 
-    this._usernameInput = page
-      .getByRole('textbox', { name: /username/i })
-      .or(page.getByLabel(/username/i))
-      .or(page.getByTestId('username'));
+    this._usernameInput = page.getByTestId('username');
 
-    this._passwordInput = page
-      .getByLabel(/password/i)
-      .or(page.getByPlaceholder(/password/i))
-      .or(page.getByTestId('password'));
+    this._passwordInput = page.getByTestId('password');
 
-    this._loginButton = page
-      .getByRole('button', { name: /^login$/i })
-      .or(page.getByTestId('login-button'));
+    this._loginButton = page.getByTestId('login-button');
 
-    this._errorMessage = page
-      .getByRole('alert')
-      .or(page.getByTestId('error'));
+    this._errorMessage = page.getByTestId('error');
 
-    this._errorDismissButton = page
-      .getByRole('button', { name: /close/i })
-      .or(page.locator('[data-test="error-button"]'));
+    this._errorDismissButton = page.getByTestId('error-button');
   }
 
   // ── Getters ──────────────────────────────────────────────────────────────
@@ -128,7 +116,13 @@ export class LoginPage extends BasePage {
   }
 
   async clickLoginButton() {
-    await this.clickElement(this.loginButton, 'Login button');
+    const strategies = buildCommonStrategies({
+      testId: 'login-button',
+      role: 'button',
+      roleName: /^login$/i,
+      css: '#login-button',
+    });
+    await this.clickWithFallback(strategies, 'Login button');
   }
 
   /**

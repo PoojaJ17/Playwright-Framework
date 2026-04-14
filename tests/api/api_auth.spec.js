@@ -18,7 +18,18 @@
  */
 
 import { test, expect } from '../../fixtures/apiFixtures.js';
-import { createBookingPayload, updatedBookingPayload } from '../../utils/testData.js';
+import {
+  authCredentials,
+  createBookingPayload,
+  invalidCredentials,
+  updatedBookingPayload,
+} from '../../utils/testData.js';
+import {
+  assertBadCredentialsSchema,
+  assertBookingSchema,
+  assertCreateBookingSchema,
+  assertTokenSchema,
+} from '../../utils/apiSchemas.js';
 
 test.describe.serial('TC_API_002 - Authentication Responses', () => {
 
@@ -29,23 +40,17 @@ test.describe.serial('TC_API_002 - Authentication Responses', () => {
   // ─── Setup: create a fresh booking as mutation/delete target ─────────────
   test.beforeAll(async ({ bookingApi }) => {
     const res = await bookingApi.createBooking(createBookingPayload());
-
-    expect(res.status(), 'Pre-condition: booking creation should return 200').toBe(200);
-
-    const body = await res.json();
+    const body = await bookingApi.parseJson(res, 200, 'precondition create booking');
+    assertCreateBookingSchema(body);
     bookingId = body.bookingid;
   });
 
   // ─── Step 1: Valid credentials → token returned ──────────────────────────
   test('Step 1 - POST /auth: Valid credentials return a token', async ({ bookingApi }) => {
-    const response = await bookingApi.createToken('admin', 'password123');
-
-    expect(response.status(), 'POST /auth with valid creds should return 200').toBe(200);
-
-    const body = await response.json();
-    expect(body.token, 'Response body must contain a token').toBeDefined();
-    expect(typeof body.token).toBe('string');
-    expect(body.token.length, 'Token must be non-empty').toBeGreaterThan(0);
+    const { username, password } = authCredentials();
+    const response = await bookingApi.createToken(username, password);
+    const body = await bookingApi.parseJson(response, 200, 'valid auth');
+    assertTokenSchema(body);
 
     // Capture for use in Steps 5 & 6
     authToken = body.token;
@@ -53,35 +58,22 @@ test.describe.serial('TC_API_002 - Authentication Responses', () => {
 
   // ─── Step 2: Invalid credentials → 'Bad credentials' ────────────────────
   test('Step 2 - POST /auth: Invalid credentials return Bad credentials', async ({ bookingApi }) => {
-    const response = await bookingApi.createToken('invalid_user', 'wrongpassword');
-
-    // The API always returns HTTP 200; error is communicated in the body
-    expect(response.status(), 'POST /auth always returns 200').toBe(200);
-
-    const body = await response.json();
-    expect(body.reason, 'Body should contain a reason key on failure').toBeDefined();
-    expect(body.reason).toBe('Bad credentials');
-    expect(body.token, 'No token should be present on failed auth').toBeUndefined();
+    const { username, password } = invalidCredentials();
+    const response = await bookingApi.createToken(username, password);
+    const body = await bookingApi.parseJson(response, 200, 'invalid auth');
+    assertBadCredentialsSchema(body);
   });
 
   // ─── Step 3: PUT without auth → 403 Forbidden ────────────────────────────
   test('Step 3 - PUT /booking/:id without auth: Returns 403 Forbidden', async ({ bookingApi }) => {
     const response = await bookingApi.updateBookingNoAuth(bookingId, updatedBookingPayload());
-
-    expect(
-      response.status(),
-      'Unauthenticated PUT should be rejected with 403'
-    ).toBe(403);
+    bookingApi.assertStatus(response, 403, 'unauthenticated put booking');
   });
 
   // ─── Step 4: DELETE without auth → 403 Forbidden ─────────────────────────
   test('Step 4 - DELETE /booking/:id without auth: Returns 403 Forbidden', async ({ bookingApi }) => {
     const response = await bookingApi.deleteBookingNoAuth(bookingId);
-
-    expect(
-      response.status(),
-      'Unauthenticated DELETE should be rejected with 403'
-    ).toBe(403);
+    bookingApi.assertStatus(response, 403, 'unauthenticated delete booking');
   });
 
   // ─── Step 5: PUT with valid token → 200 + updated data ───────────────────
@@ -90,9 +82,8 @@ test.describe.serial('TC_API_002 - Authentication Responses', () => {
 
     const response = await bookingApi.updateBooking(bookingId, authToken, updated);
 
-    expect(response.status(), 'Authorized PUT should return 200').toBe(200);
-
-    const body = await response.json();
+    const body = await bookingApi.parseJson(response, 200, 'authenticated put booking');
+    assertBookingSchema(body);
     expect(body.firstname).toBe(updated.firstname);
     expect(body.lastname).toBe(updated.lastname);
     expect(body.totalprice).toBe(updated.totalprice);
@@ -107,7 +98,7 @@ test.describe.serial('TC_API_002 - Authentication Responses', () => {
     const response = await bookingApi.deleteBooking(bookingId, authToken);
 
     // Restful-Booker returns 201 (not 204) on successful delete
-    expect(response.status(), 'Authorized DELETE should return 201').toBe(201);
+    bookingApi.assertStatus(response, 201, 'authenticated delete booking');
   });
 
 });

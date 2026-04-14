@@ -8,7 +8,12 @@
     "test:ui": "playwright test tests/ui",
     "test:api": "playwright test tests/api",
     "test:headed": "playwright test --headed",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "coverage": "c8 --clean --all playwright test",
+    "coverage:check": "c8 --clean --all playwright test",
+    "coverage:ui": "c8 --clean --all playwright test tests/ui",
+    "coverage:api": "c8 --clean --all playwright test tests/api",
+    "coverage:report": "c8 report --reporter=text-summary --reporter=html --reporter=lcov"
   },
   "keywords": [],
   "author": "",
@@ -17,6 +22,7 @@
   "devDependencies": {
     "@playwright/mcp": "^0.0.70",
     "@playwright/test": "^1.59.1",
-    "@types/node": "^25.6.0"
+    "@types/node": "^25.6.0",
+    "c8": "^11.0.0"
   }
 }

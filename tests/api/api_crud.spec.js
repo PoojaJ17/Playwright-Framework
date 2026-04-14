@@ -20,10 +20,17 @@
 
 import { test, expect } from '../../fixtures/apiFixtures.js';
 import {
+  authCredentials,
   createBookingPayload,
   updatedBookingPayload,
   partialUpdatePayload,
 } from '../../utils/testData.js';
+import {
+  assertBookingSchema,
+  assertCreateBookingSchema,
+  assertBookingListSchema,
+  assertTokenSchema,
+} from '../../utils/apiSchemas.js';
 
 test.describe.serial('TC_API_001 - CRUD Operations on Booking', () => {
 
@@ -33,12 +40,10 @@ test.describe.serial('TC_API_001 - CRUD Operations on Booking', () => {
 
   // ─── Setup: obtain auth token once for all mutation steps ────────────────
   test.beforeAll(async ({ bookingApi }) => {
-    const response = await bookingApi.createToken('admin', 'password123');
-
-    expect(response.status(), 'Auth token request should return 200').toBe(200);
-
-    const body = await response.json();
-    expect(body.token, 'Token must be present and non-empty').toBeTruthy();
+    const { username, password } = authCredentials();
+    const response = await bookingApi.createToken(username, password);
+    const body = await bookingApi.parseJson(response, 200, 'create token');
+    assertTokenSchema(body);
 
     authToken = body.token;
   });
@@ -49,11 +54,8 @@ test.describe.serial('TC_API_001 - CRUD Operations on Booking', () => {
 
     const response = await bookingApi.createBooking(payload);
 
-    expect(response.status(), 'Create booking should return 200').toBe(200);
-
-    const body = await response.json();
-    expect(body.bookingid, 'Response must contain a bookingid').toBeDefined();
-    expect(typeof body.bookingid, 'bookingid must be a number').toBe('number');
+    const body = await bookingApi.parseJson(response, 200, 'create booking');
+    assertCreateBookingSchema(body);
     expect(body.booking.firstname).toBe(payload.firstname);
     expect(body.booking.lastname).toBe(payload.lastname);
     expect(body.booking.totalprice).toBe(payload.totalprice);
@@ -67,10 +69,8 @@ test.describe.serial('TC_API_001 - CRUD Operations on Booking', () => {
   test('Step 2 - GET /booking: Booking ID present in list', async ({ bookingApi }) => {
     const response = await bookingApi.getAllBookings();
 
-    expect(response.status(), 'List bookings should return 200').toBe(200);
-
-    const body = await response.json();
-    expect(Array.isArray(body), 'Response body should be an array').toBe(true);
+    const body = await bookingApi.parseJson(response, 200, 'list bookings');
+    assertBookingListSchema(body);
 
     const ids = body.map((b) => b.bookingid);
     expect(ids, `bookingid ${bookingId} should be in the list`).toContain(bookingId);
@@ -82,9 +82,8 @@ test.describe.serial('TC_API_001 - CRUD Operations on Booking', () => {
 
     const response = await bookingApi.getBooking(bookingId);
 
-    expect(response.status(), 'Get booking should return 200').toBe(200);
-
-    const body = await response.json();
+    const body = await bookingApi.parseJson(response, 200, 'get booking by id');
+    assertBookingSchema(body);
     expect(body.firstname).toBe(original.firstname);
     expect(body.lastname).toBe(original.lastname);
     expect(body.totalprice).toBe(original.totalprice);
@@ -100,9 +99,8 @@ test.describe.serial('TC_API_001 - CRUD Operations on Booking', () => {
 
     const response = await bookingApi.updateBooking(bookingId, authToken, updated);
 
-    expect(response.status(), 'Full update should return 200').toBe(200);
-
-    const body = await response.json();
+    const body = await bookingApi.parseJson(response, 200, 'put booking');
+    assertBookingSchema(body);
     expect(body.firstname).toBe(updated.firstname);
     expect(body.lastname).toBe(updated.lastname);
     expect(body.totalprice).toBe(updated.totalprice);
@@ -119,9 +117,8 @@ test.describe.serial('TC_API_001 - CRUD Operations on Booking', () => {
 
     const response = await bookingApi.partialUpdateBooking(bookingId, authToken, partial);
 
-    expect(response.status(), 'Partial update should return 200').toBe(200);
-
-    const body = await response.json();
+    const body = await bookingApi.parseJson(response, 200, 'patch booking');
+    assertBookingSchema(body);
     // Patched fields
     expect(body.firstname).toBe(partial.firstname);
     expect(body.lastname).toBe(partial.lastname);
@@ -137,14 +134,14 @@ test.describe.serial('TC_API_001 - CRUD Operations on Booking', () => {
     const response = await bookingApi.deleteBooking(bookingId, authToken);
 
     // Restful-Booker returns 201 (not 204) on successful delete
-    expect(response.status(), 'Delete should return 201').toBe(201);
+    bookingApi.assertStatus(response, 201, 'delete booking');
   });
 
   // ─── Step 7: Verify booking no longer exists ─────────────────────────────
   test('Step 7 - GET /booking/:id: Returns 404 after deletion', async ({ bookingApi }) => {
     const response = await bookingApi.getBooking(bookingId);
 
-    expect(response.status(), 'Deleted booking should return 404').toBe(404);
+    bookingApi.assertStatus(response, 404, 'get deleted booking');
   });
 
 });

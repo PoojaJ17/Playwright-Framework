@@ -5,8 +5,8 @@
  * Extends BasePage for shared waits, assertions and logging.
  */
 
-import { expect } from '@playwright/test';
 import { BasePage } from './BasePage.js';
+import { buildCommonStrategies } from '../utils/selfHealingLocator.js';
 
 export class InventoryPage extends BasePage {
   /** @param {import('@playwright/test').Page} page */
@@ -23,11 +23,9 @@ export class InventoryPage extends BasePage {
 
     // Single unambiguous button — avoids strict-mode collision with the
     // decorative <img alt="Open Menu"> that also carries data-test="open-menu".
-    this._menuButton    = page.getByRole('button', { name: /open menu/i });
+    this._menuButton    = page.locator('#react-burger-menu-btn');
 
-    this._logoutLink    = page
-      .getByRole('link', { name: /logout/i })
-      .or(page.getByTestId('logout-sidebar-link'));
+    this._logoutLink    = page.getByTestId('logout-sidebar-link');
 
     this._cartBadge     = page.getByTestId('shopping-cart-badge');
     this._cartLink      = page.getByTestId('shopping-cart-link');
@@ -147,7 +145,19 @@ export class InventoryPage extends BasePage {
    * Open the sidebar menu and click Logout.
    */
   async logout() {
-    await this.clickElement(this.menuButton,  'Menu button');
-    await this.clickElement(this.logoutLink,  'Logout link');
+    const menuStrategies = buildCommonStrategies({
+      role: 'button',
+      roleName: /open menu/i,
+      css: '#react-burger-menu-btn',
+    });
+    await this.clickWithFallback(menuStrategies, 'Menu button');
+
+    const logoutStrategies = buildCommonStrategies({
+      testId: 'logout-sidebar-link',
+      role: 'link',
+      roleName: /logout/i,
+      css: '#logout_sidebar_link',
+    });
+    await this.clickWithFallback(logoutStrategies, 'Logout link');
   }
 }

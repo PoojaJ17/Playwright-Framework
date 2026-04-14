@@ -18,7 +18,7 @@
  * `inventoryPage` and vice-versa.
  */
 
-import { test, expect } from '../../fixtures/uiFixtures.js';
+import { test } from '../../fixtures/uiFixtures.js';
 
 // ─── TC_LOGIN_001 ────────────────────────────────────────────────────────────
 test.describe('TC_LOGIN_001 - Valid Login with User', () => {

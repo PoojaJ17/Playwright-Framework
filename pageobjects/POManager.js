@@ -1,17 +1,6 @@
-import { LoginPage } from './LoginPage';
-import { InventoryPage } from './InventoryPage';
+import { LoginPage } from './LoginPage.js';
+import { InventoryPage } from './InventoryPage.js';
 
-/**
- * POManager - Page Object Manager
- * 
- * Design Decision: Simplified to only initialize page objects.
- * Does NOT add unnecessary abstraction layers.
- * 
- * Good for: Large frameworks with 20+ pages where initialization is complex
- * Not needed for: Small frameworks (use page objects directly)
- * 
- * Current balance: Minimal but valuable for future scaling
- */
 
 export class POManager {
   constructor(page) {
