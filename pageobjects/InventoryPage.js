@@ -63,6 +63,8 @@ export class InventoryPage extends BasePage {
 
   /**
    * Assert the browser tab title.
+   * TODO(roadmap): currently unused by active specs; keep for future
+   * environment smoke checks and branding validations.
    */
   async verifyPageTitle() {
     await super.verifyPageTitle(/swag labs/i);
@@ -92,6 +94,7 @@ export class InventoryPage extends BasePage {
   /**
    * Assert the cart badge shows the given quantity.
    * @param {number} quantity
+    * TODO(roadmap): currently unused by active specs; keep for future cart flows.
    */
   async verifyCartBadge(quantity) {
     this.log(`Verifying cart badge = ${quantity}...`);
@@ -104,6 +107,7 @@ export class InventoryPage extends BasePage {
   /**
    * Return the current product count.
    * @returns {Promise<number>}
+    * TODO(roadmap): currently unused by active specs; keep for future inventory metrics.
    */
   async getProductCount() {
     return this.inventoryItems.count();
@@ -123,6 +127,7 @@ export class InventoryPage extends BasePage {
   /**
    * Add the first matching product to the cart.
    * @param {string} productName
+    * TODO(roadmap): currently unused by active specs; keep for future add-to-cart flows.
    */
   async addProductToCart(productName) {
     this.log(`Adding "${productName}" to cart...`);
@@ -135,6 +140,7 @@ export class InventoryPage extends BasePage {
   /**
    * Sort the product list by a visible option label.
    * @param {'Name (A to Z)'|'Name (Z to A)'|'Price (low to high)'|'Price (high to low)'} label
+    * TODO(roadmap): currently unused by active specs; keep for future sorting scenarios.
    */
   async sortProducts(label) {
     this.log(`Sorting products by: "${label}"`);

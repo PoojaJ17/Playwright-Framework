@@ -19,41 +19,23 @@
 
 import { test, expect } from '../../fixtures/apiFixtures.js';
 import {
-  authCredentials,
-  createBookingPayload,
   invalidCredentials,
   updatedBookingPayload,
 } from '../../utils/testData.js';
 import {
   assertBadCredentialsSchema,
   assertBookingSchema,
-  assertCreateBookingSchema,
   assertTokenSchema,
 } from '../../utils/apiSchemas.js';
 
-test.describe.serial('TC_API_002 - Authentication Responses', () => {
-
-  /** Shared state — populated during the serial run */
-  let authToken;
-  let bookingId;
-
-  // ─── Setup: create a fresh booking as mutation/delete target ─────────────
-  test.beforeAll(async ({ bookingApi }) => {
-    const res = await bookingApi.createBooking(createBookingPayload());
-    const body = await bookingApi.parseJson(res, 200, 'precondition create booking');
-    assertCreateBookingSchema(body);
-    bookingId = body.bookingid;
-  });
+test.describe('TC_API_002 - Authentication Responses', () => {
 
   // ─── Step 1: Valid credentials → token returned ──────────────────────────
-  test('Step 1 - POST /auth: Valid credentials return a token', async ({ bookingApi }) => {
-    const { username, password } = authCredentials();
-    const response = await bookingApi.createToken(username, password);
-    const body = await bookingApi.parseJson(response, 200, 'valid auth');
+  test('Step 1 - POST /auth: Valid credentials return a token', async ({ bookingApi, authToken }) => {
+    // authToken fixture already performs POST /auth; verify token schema in test.
+    const body = { token: authToken };
     assertTokenSchema(body);
-
-    // Capture for use in Steps 5 & 6
-    authToken = body.token;
+    expect(authToken.length, 'Token must be non-empty').toBeGreaterThan(0);
   });
 
   // ─── Step 2: Invalid credentials → 'Bad credentials' ────────────────────
@@ -65,40 +47,35 @@ test.describe.serial('TC_API_002 - Authentication Responses', () => {
   });
 
   // ─── Step 3: PUT without auth → 403 Forbidden ────────────────────────────
-  test('Step 3 - PUT /booking/:id without auth: Returns 403 Forbidden', async ({ bookingApi }) => {
-    const response = await bookingApi.updateBookingNoAuth(bookingId, updatedBookingPayload());
+  test('Step 3 - PUT /booking/:id without auth: Returns 403 Forbidden', async ({ bookingApi, managedBooking }) => {
+    const response = await bookingApi.updateBookingNoAuth(managedBooking.bookingId, updatedBookingPayload());
     bookingApi.assertStatus(response, 403, 'unauthenticated put booking');
   });
 
   // ─── Step 4: DELETE without auth → 403 Forbidden ─────────────────────────
-  test('Step 4 - DELETE /booking/:id without auth: Returns 403 Forbidden', async ({ bookingApi }) => {
-    const response = await bookingApi.deleteBookingNoAuth(bookingId);
+  test('Step 4 - DELETE /booking/:id without auth: Returns 403 Forbidden', async ({ bookingApi, managedBooking }) => {
+    const response = await bookingApi.deleteBookingNoAuth(managedBooking.bookingId);
     bookingApi.assertStatus(response, 403, 'unauthenticated delete booking');
   });
 
   // ─── Step 5: PUT with valid token → 200 + updated data ───────────────────
-  test('Step 5 - PUT /booking/:id with valid token: Booking updated', async ({ bookingApi }) => {
+  test('Step 5 - PUT /booking/:id with valid token: Booking updated', async ({ bookingApi, managedBooking }) => {
     const updated = updatedBookingPayload();
 
-    const response = await bookingApi.updateBooking(bookingId, authToken, updated);
+    const response = await bookingApi.updateBooking(managedBooking.bookingId, managedBooking.authToken, updated);
 
     const body = await bookingApi.parseJson(response, 200, 'authenticated put booking');
     assertBookingSchema(body);
-    expect(body.firstname).toBe(updated.firstname);
-    expect(body.lastname).toBe(updated.lastname);
-    expect(body.totalprice).toBe(updated.totalprice);
-    expect(body.depositpaid).toBe(updated.depositpaid);
-    expect(body.bookingdates.checkin).toBe(updated.bookingdates.checkin);
-    expect(body.bookingdates.checkout).toBe(updated.bookingdates.checkout);
-    expect(body.additionalneeds).toBe(updated.additionalneeds);
+    expect(body).toMatchObject(updated);
   });
 
   // ─── Step 6: DELETE with valid token → 201 ───────────────────────────────
-  test('Step 6 - DELETE /booking/:id with valid token: Booking deleted', async ({ bookingApi }) => {
-    const response = await bookingApi.deleteBooking(bookingId, authToken);
+  test('Step 6 - DELETE /booking/:id with valid token: Booking deleted', async ({ bookingApi, managedBooking }) => {
+    const response = await bookingApi.deleteBooking(managedBooking.bookingId, managedBooking.authToken);
 
     // Restful-Booker returns 201 (not 204) on successful delete
     bookingApi.assertStatus(response, 201, 'authenticated delete booking');
+    managedBooking.markDeleted();
   });
 
 });

@@ -63,10 +63,6 @@ export function getTimeout(type = 'element') {
   return timeoutMap[type] || timeoutMap.element;
 }
 
-export function getEnv() {
-  return config.env;
-}
-
 /**
  * Base URL for Restful-Booker API tests
  */

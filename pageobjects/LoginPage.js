@@ -62,6 +62,8 @@ export class LoginPage extends BasePage {
 
   /**
    * Assert the browser title of the login page.
+   * TODO(roadmap): currently unused by active specs; keep for future
+   * cross-branding/title validation scenarios.
    */
   async verifyPageTitle() {
     await super.verifyPageTitle(/swag labs/i);
@@ -79,6 +81,8 @@ export class LoginPage extends BasePage {
 
   /**
    * Dismiss the error banner and verify it disappears.
+   * TODO(roadmap): currently unused by active specs; keep for future
+   * UI accessibility/interaction checks around dismiss controls.
    */
   async verifyErrorDismissed() {
     this.log('Dismissing error message...');

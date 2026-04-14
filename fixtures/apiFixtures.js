@@ -21,7 +21,8 @@
 
 import { test as base, expect } from '@playwright/test';
 import { BookingApiService } from '../utils/bookingApiService.js';
-import { authCredentials } from '../utils/testData.js';
+import { authCredentials, createBookingPayload } from '../utils/testData.js';
+import { assertCreateBookingSchema } from '../utils/apiSchemas.js';
 
 export const test = base.extend({
   /**
@@ -56,6 +57,44 @@ export const test = base.extend({
     },
     { scope: 'worker' },
   ],
+
+  /**
+   * Test-scoped managed booking resource.
+   *
+   * - Creates a fresh booking before each test using this fixture
+   * - Provides helper to mark explicit deletion when test deletes it itself
+   * - Ensures cleanup in teardown
+   * - Validates cleanup by asserting GET /booking/:id returns 404 after deletion
+   */
+  managedBooking: async ({ bookingApi, authToken }, use) => {
+    const createPayload = createBookingPayload();
+    const createResponse = await bookingApi.createBooking(createPayload);
+    const createBody = await bookingApi.parseJson(createResponse, 200, 'fixture create booking');
+    assertCreateBookingSchema(createBody);
+
+    const bookingId = createBody.bookingid;
+    let deletedByTest = false;
+
+    const resource = {
+      bookingId,
+      authToken,
+      createPayload,
+      markDeleted: () => {
+        deletedByTest = true;
+      },
+    };
+
+    await use(resource);
+
+    // Cleanup + validation (resource leak protection)
+    if (!deletedByTest) {
+      const deleteResponse = await bookingApi.deleteBooking(bookingId, authToken);
+      bookingApi.assertStatus(deleteResponse, 201, 'fixture cleanup delete booking');
+    }
+
+    const verifyDeleted = await bookingApi.getBooking(bookingId);
+    bookingApi.assertStatus(verifyDeleted, 404, 'fixture cleanup validation get deleted booking');
+  },
 });
 
 export { expect };
