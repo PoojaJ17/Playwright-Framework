@@ -180,7 +180,6 @@ jobs:
         run: |
           npx playwright merge-reports \
             --reporter=html \
-            --output=playwright-report \
             all-blob-reports
 
       # Upload the merged HTML report as a downloadable artifact.
