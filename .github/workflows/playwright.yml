@@ -1,0 +1,193 @@
+name: Playwright Tests
+
+# ─── Triggers ─────────────────────────────────────────────────────────────────
+on:
+  push:
+    branches: [main, master, develop]   # Run on every push to protected branches
+  pull_request:
+    branches: [main, master, develop]   # Run on every PR targeting those branches
+  workflow_dispatch:                    # Allow manual runs from the Actions tab
+    inputs:
+      suite:
+        description: 'Test suite to run (all | ui | api)'
+        required: false
+        default: 'all'
+
+# ─── Concurrency ──────────────────────────────────────────────────────────────
+# Cancel in-progress runs on the same branch to save runner minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# ─── Global env ───────────────────────────────────────────────────────────────
+env:
+  NODE_VERSION: '20'           # LTS; matches local dev environment
+
+jobs:
+  # ────────────────────────────────────────────────────────────────────────────
+  # JOB 1 — Install & cache
+  # Separated so the install layer is reused by any future parallel jobs.
+  # ────────────────────────────────────────────────────────────────────────────
+  install:
+    name: Install dependencies
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'            # Cache ~/.npm between runs
+
+      - name: Install npm dependencies
+        run: npm ci               # Clean, reproducible install from package-lock.json
+
+      # Cache the Playwright browser binaries so they are not re-downloaded on
+      # every run. The cache key includes the Playwright version so it is
+      # automatically busted when the package is upgraded.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps
+
+      # When the cache was restored the system dependencies (libglib, etc.)
+      # still need to be installed even though the binaries are cached.
+      - name: Install Playwright system dependencies (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # JOB 2 — Test execution
+  # ────────────────────────────────────────────────────────────────────────────
+  test:
+    name: Run Playwright tests
+    runs-on: ubuntu-latest
+    needs: install               # Wait for the install job to succeed first
+
+    # Run the matrix only on push/PR; for workflow_dispatch honour the input.
+    strategy:
+      fail-fast: false           # Let all matrix legs finish even if one fails
+      matrix:
+        # Sharding splits the full suite across parallel runners to cut wall time.
+        # Increase shard-count as the suite grows.
+        shard: [1/2, 2/2]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Restore Playwright browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright system dependencies
+        run: npx playwright install-deps
+
+      # ── Determine which suite to run ────────────────────────────────────────
+      # workflow_dispatch lets a developer choose: all | ui | api
+      # push / PR always runs all tests.
+      - name: Resolve test suite
+        id: suite
+        run: |
+          INPUT="${{ github.event.inputs.suite }}"
+          case "${INPUT}" in
+            ui)  echo "dir=tests/ui"  >> "$GITHUB_OUTPUT" ;;
+            api) echo "dir=tests/api" >> "$GITHUB_OUTPUT" ;;
+            *)   echo "dir=tests"     >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      # ── Execute tests ────────────────────────────────────────────────────────
+      - name: Run Playwright tests (${{ matrix.shard }})
+        run: |
+          npx playwright test ${{ steps.suite.outputs.dir }} \
+            --shard=${{ matrix.shard }}
+        env:
+          CI: true
+          # Expose any secrets needed by tests (add in repo Settings → Secrets)
+          # BASE_URL: ${{ secrets.BASE_URL }}
+          # ENCRYPTION_SECRET_KEY: ${{ secrets.ENCRYPTION_SECRET_KEY }}
+
+      # ── Preserve artifacts ───────────────────────────────────────────────────
+      # Always upload even on failure so traces / screenshots are accessible.
+      - name: Upload test results (shard ${{ matrix.shard }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ strategy.job-index }}
+          path: test-results/
+          retention-days: 7
+
+      - name: Upload Playwright blob report (shard ${{ matrix.shard }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ strategy.job-index }}
+          path: blob-report/
+          retention-days: 3
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # JOB 3 — Merge shard reports → single HTML report
+  # ────────────────────────────────────────────────────────────────────────────
+  report:
+    name: Generate HTML report
+    runs-on: ubuntu-latest
+    needs: test                  # Only runs after ALL test shards complete
+    if: always()                 # Generate report even when tests fail
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      # Download all per-shard blob reports produced in the test job
+      - name: Download all blob reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      # Merge the individual shard blobs into one consolidated HTML report
+      - name: Merge into single HTML report
+        run: |
+          npx playwright merge-reports \
+            --reporter=html \
+            --output=playwright-report \
+            all-blob-reports
+
+      # Upload the merged HTML report as a downloadable artifact.
+      # On GitHub Pages-enabled repos this step can be swapped for a pages deploy.
+      - name: Upload merged HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-html-report
+          path: playwright-report/
+          retention-days: 30     # Keep reports for 30 days

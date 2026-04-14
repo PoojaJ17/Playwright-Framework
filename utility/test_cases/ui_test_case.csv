@@ -1,0 +1,22 @@
+ID,Work Item Type,Title,Test Step,Step Action,Step Expected
+TC_LOGIN_001,Test Case,Valid Login with standard user,1,Navigate to Applictaion page is displayed with Username and Password fields
+TC_LOGIN_001,Test Case,Valid Login with standard user,2,Enter username 'standard_user' in the Username field,Username is populated correctly
+TC_LOGIN_001,Test Case,Valid Login with standard user,3,Enter password 'secret_sauce' in the Password field,Password is populated correctly
+TC_LOGIN_001,Test Case,Valid Login with standard user,4,Click the Login button,Page navigates to dashboard
+TC_LOGIN_001,Test Case,Valid Login with standard user,5,Verify dashboard is displayed,Dashboard loads successfully with product inventory visible
+TC_LOGIN_002,Test Case,Valid Login then Logout,1,Navigate to Applictaion page is displayed
+TC_LOGIN_002,Test Case,Valid Login then Logout,2,Enter valid credentials (standard_user / secret_sauce),Credentials are populated
+TC_LOGIN_002,Test Case,Valid Login then Logout,3,Click Login button,Dashboard page loads successfully
+TC_LOGIN_002,Test Case,Valid Login then Logout,4,Click the hamburger menu button,Menu dropdown is displayed with Logout option
+TC_LOGIN_002,Test Case,Valid Login then Logout,5,Click Logout option,User is redirected to login page
+TC_LOGIN_002,Test Case,Valid Login then Logout,6,Verify login page is displayed,Login page is shown with empty credentials fields
+TC_LOGIN_003,Test Case,Invalid Username,1,Navigate to page is displayed
+TC_LOGIN_003,Test Case,Invalid Username,2,Enter username 'invalid_user' in the Username field,Username field is populated
+TC_LOGIN_003,Test Case,Invalid Username,3,Enter password 'secret_sauce' in the Password field,Password field is populated
+TC_LOGIN_003,Test Case,Invalid Username,4,Click the Login button,Error message is displayed
+TC_LOGIN_003,Test Case,Invalid Username,5,Verify error message text,Error message shows: 'Username and password do not match'
+TC_LOGIN_004,Test Case,Empty Password field,1,Navigate to Applictaion page is displayed
+TC_LOGIN_004,Test Case,Empty Password field,2,Enter username 'standard_user' in the Username field,Username field is populated
+TC_LOGIN_004,Test Case,Empty Password field,3,Leave Password field empty,Password field remains empty
+TC_LOGIN_004,Test Case,Empty Password field,4,Click the Login button,Error message is displayed
+TC_LOGIN_004,Test Case,Empty Password field,5,Verify error message text,Error message shows: 'Password is required'
