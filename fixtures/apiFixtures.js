@@ -1,22 +1,11 @@
 /**
  * fixtures/apiFixtures.js
- * Custom Playwright test fixture for API tests.
+ * Shared fixtures for API tests.
  *
- * Fixtures (all worker-scoped for serial-suite compatibility):
- *   bookingApi — BookingApiService instance wrapping a dedicated APIRequestContext
- *   authToken  — valid Restful-Booker session token; acquired once per worker
- *                so serial test suites that need auth don't re-authenticate
- *                on every individual test.
- *
- * Worker-scope is required because the built-in `request` fixture is
- * test-scoped and cannot be a dependency of a worker-scoped fixture.
- * Instead we use `playwright.request.newContext()` which is worker-safe.
- *
- * Usage:
- *   import { test, expect } from '../../fixtures/apiFixtures.js';
- *
- *   test('my test', async ({ bookingApi, authToken }) => { ... });
- *   test.beforeAll(async ({ bookingApi }) => { ... });
+ * Provides:
+ * - `bookingApi`: API service wrapper
+ * - `authToken`: token created once per worker
+ * - `managedBooking`: booking resource with automatic cleanup
  */
 
 import { test as base, expect } from '@playwright/test';
@@ -26,8 +15,7 @@ import { assertCreateBookingSchema } from '../utils/apiSchemas.js';
 
 export const test = base.extend({
   /**
-   * Worker-scoped BookingApiService.
-   * Creates and disposes its own APIRequestContext around each worker.
+    * Create one API client per worker.
    */
   bookingApi: [
     async ({ playwright }, use) => {
@@ -39,9 +27,7 @@ export const test = base.extend({
   ],
 
   /**
-   * Worker-scoped auth token.
-   * Calls POST /auth once per worker and provides the token string.
-   * Tests that do not need auth simply omit this fixture — no overhead.
+    * Get a reusable auth token per worker.
    */
   authToken: [
     async ({ bookingApi }, use) => {
@@ -59,12 +45,7 @@ export const test = base.extend({
   ],
 
   /**
-   * Test-scoped managed booking resource.
-   *
-   * - Creates a fresh booking before each test using this fixture
-   * - Provides helper to mark explicit deletion when test deletes it itself
-   * - Ensures cleanup in teardown
-   * - Validates cleanup by asserting GET /booking/:id returns 404 after deletion
+    * Create a booking for one test and clean it up automatically.
    */
   managedBooking: async ({ bookingApi, authToken }, use) => {
     const createPayload = createBookingPayload();
@@ -86,7 +67,7 @@ export const test = base.extend({
 
     await use(resource);
 
-    // Cleanup + validation (resource leak protection)
+    // Cleanup and verify that the record is gone.
     if (!deletedByTest) {
       const deleteResponse = await bookingApi.deleteBooking(bookingId, authToken);
       bookingApi.assertStatus(deleteResponse, 201, 'fixture cleanup delete booking');

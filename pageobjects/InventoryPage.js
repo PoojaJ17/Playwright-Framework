@@ -1,8 +1,8 @@
 /**
  * pageobjects/InventoryPage.js
- * Page Object for the SauceDemo inventory / dashboard screen.
+ * Page object for the SauceDemo inventory/dashboard page.
  *
- * Extends BasePage for shared waits, assertions and logging.
+ * Uses BasePage for shared actions and checks.
  */
 
 import { BasePage } from './BasePage.js';
@@ -13,7 +13,7 @@ export class InventoryPage extends BasePage {
   constructor(page) {
     super(page, 'InventoryPage');
 
-    // ── Locators ──────────────────────────────────────────────────────────
+    // Locators
     this._pageTitle     = page
       .getByRole('heading', { name: /products/i })
       .or(page.getByTestId('title'));
@@ -21,8 +21,7 @@ export class InventoryPage extends BasePage {
     this._inventoryList  = page.getByTestId('inventory-list');
     this._inventoryItems = page.getByTestId('inventory-item');
 
-    // Single unambiguous button — avoids strict-mode collision with the
-    // decorative <img alt="Open Menu"> that also carries data-test="open-menu".
+    // Keep menu selector specific to avoid strict-mode collisions.
     this._menuButton    = page.locator('#react-burger-menu-btn');
 
     this._logoutLink    = page.getByTestId('logout-sidebar-link');
@@ -32,7 +31,7 @@ export class InventoryPage extends BasePage {
     this._sortDropdown  = page.getByTestId('product-sort-container');
   }
 
-  // ── Getters ──────────────────────────────────────────────────────────────
+  // Getters
   get pageTitle()      { return this._pageTitle; }
   get inventoryList()  { return this._inventoryList; }
   get inventoryItems() { return this._inventoryItems; }
@@ -42,7 +41,7 @@ export class InventoryPage extends BasePage {
   get cartLink()       { return this._cartLink; }
   get sortDropdown()   { return this._sortDropdown; }
 
-  // ── Page-state assertions ────────────────────────────────────────────────
+  // Page checks
 
   /**
    * Verify the dashboard is fully loaded:
@@ -63,8 +62,7 @@ export class InventoryPage extends BasePage {
 
   /**
    * Assert the browser tab title.
-   * TODO(roadmap): currently unused by active specs; keep for future
-   * environment smoke checks and branding validations.
+    * Kept for future smoke checks.
    */
   async verifyPageTitle() {
     await super.verifyPageTitle(/swag labs/i);
@@ -94,7 +92,7 @@ export class InventoryPage extends BasePage {
   /**
    * Assert the cart badge shows the given quantity.
    * @param {number} quantity
-    * TODO(roadmap): currently unused by active specs; keep for future cart flows.
+    * Kept for future cart flow tests.
    */
   async verifyCartBadge(quantity) {
     this.log(`Verifying cart badge = ${quantity}...`);
@@ -102,12 +100,12 @@ export class InventoryPage extends BasePage {
     await this.verifyElementText(this.cartBadge, String(quantity), 'Cart badge');
   }
 
-  // ── Actions ──────────────────────────────────────────────────────────────
+  // Actions
 
   /**
    * Return the current product count.
    * @returns {Promise<number>}
-    * TODO(roadmap): currently unused by active specs; keep for future inventory metrics.
+    * Kept for future inventory metrics.
    */
   async getProductCount() {
     return this.inventoryItems.count();
@@ -127,7 +125,7 @@ export class InventoryPage extends BasePage {
   /**
    * Add the first matching product to the cart.
    * @param {string} productName
-    * TODO(roadmap): currently unused by active specs; keep for future add-to-cart flows.
+    * Kept for future add-to-cart tests.
    */
   async addProductToCart(productName) {
     this.log(`Adding "${productName}" to cart...`);
@@ -140,7 +138,7 @@ export class InventoryPage extends BasePage {
   /**
    * Sort the product list by a visible option label.
    * @param {'Name (A to Z)'|'Name (Z to A)'|'Price (low to high)'|'Price (high to low)'} label
-    * TODO(roadmap): currently unused by active specs; keep for future sorting scenarios.
+    * Kept for future sorting tests.
    */
   async sortProducts(label) {
     this.log(`Sorting products by: "${label}"`);

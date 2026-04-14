@@ -1,9 +1,9 @@
 /**
  * pageobjects/LoginPage.js
- * Page Object for the SauceDemo login screen.
+ * Page object for the SauceDemo login page.
  *
- * Extends BasePage for shared waits, assertions and logging.
- * Credentials are loaded from config/credentials.json and decrypted at runtime.
+ * Uses BasePage for shared actions/assertions.
+ * Login credentials are loaded from config/credentials.json.
  */
 
 import { BasePage } from './BasePage.js';
@@ -16,10 +16,8 @@ export class LoginPage extends BasePage {
   constructor(page) {
     super(page, 'LoginPage');
 
-    // ── Locators ──────────────────────────────────────────────────────────
-    // Prefer ARIA role / label (accessibility-first); fall back to data-test.
-    // testIdAttribute is set to 'data-test' in playwright.config.js so
-    // getByTestId maps directly to SauceDemo's data-test attributes.
+    // Locators
+    // Start with stable data-test selectors where possible.
 
     this._usernameInput = page.getByTestId('username');
 
@@ -32,25 +30,24 @@ export class LoginPage extends BasePage {
     this._errorDismissButton = page.getByTestId('error-button');
   }
 
-  // ── Getters ──────────────────────────────────────────────────────────────
+  // Getters
   get usernameInput()      { return this._usernameInput; }
   get passwordInput()      { return this._passwordInput; }
   get loginButton()        { return this._loginButton; }
   get errorMessage()       { return this._errorMessage; }
   get errorDismissButton() { return this._errorDismissButton; }
 
-  // ── Navigation ───────────────────────────────────────────────────────────
+  // Navigation
 
   async navigateToLoginPage() {
     this.log('Navigating to login page...');
     await this.goto('/');
   }
 
-  // ── Page-state assertions ────────────────────────────────────────────────
+  // Page checks
 
   /**
    * Assert all login-page elements are visible.
-   * Uses soft assertions so all failures are reported at once.
    */
   async verifyLoginPageLoaded() {
     this.log('Verifying login page is loaded...');
@@ -62,8 +59,7 @@ export class LoginPage extends BasePage {
 
   /**
    * Assert the browser title of the login page.
-   * TODO(roadmap): currently unused by active specs; keep for future
-   * cross-branding/title validation scenarios.
+   * Kept for future smoke checks.
    */
   async verifyPageTitle() {
     await super.verifyPageTitle(/swag labs/i);
@@ -81,8 +77,7 @@ export class LoginPage extends BasePage {
 
   /**
    * Dismiss the error banner and verify it disappears.
-   * TODO(roadmap): currently unused by active specs; keep for future
-   * UI accessibility/interaction checks around dismiss controls.
+    * Kept for future UI checks.
    */
   async verifyErrorDismissed() {
     this.log('Dismissing error message...');
@@ -107,7 +102,7 @@ export class LoginPage extends BasePage {
     this.log('✓ Login form is cleared');
   }
 
-  // ── Actions ──────────────────────────────────────────────────────────────
+  // Actions
 
   /** @param {string} username */
   async enterUsername(username) {
@@ -130,7 +125,7 @@ export class LoginPage extends BasePage {
   }
 
   /**
-   * Full login flow — verifies page, enters credentials, submits.
+    * Full login flow: verify page, enter credentials, click login.
    * @param {string} username
    * @param {string} password
    */
@@ -149,7 +144,7 @@ export class LoginPage extends BasePage {
   }
 
   /**
-   * Login using credentials stored in credentials.json (decrypted at runtime).
+    * Login using credentials from credentials.json.
    */
   async loginWithStoredCredentials() {
     this.log('Logging in with stored credentials...');

@@ -1,51 +1,32 @@
 /**
  * fixtures/uiFixtures.js
- * Custom Playwright test fixture for UI (browser) tests.
+ * Shared fixtures for UI tests.
  *
- * Extends base `test` so specs receive ready-made page-object instances
- * instead of constructing POManager inline on every test.
- *
- * Fixtures:
- *   poManager       — full POManager (tests needing both page objects)
- *   loginPage       — LoginPage shortcut
- *   inventoryPage   — InventoryPage shortcut
- *   authenticatedPage — { loginPage, inventoryPage } after a successful login;
- *                       avoids copy-pasting the login flow in every test that
- *                       starts on the dashboard.
- *
- * Usage:
- *   import { test, expect } from '../../fixtures/uiFixtures.js';
- *
- *   test('dashboard', async ({ authenticatedPage: { inventoryPage } }) => {
- *     await inventoryPage.verifyProductsVisible();
- *   });
+ * This keeps setup out of test files and makes tests easier to read.
  */
 
 import { test as base, expect } from '@playwright/test';
 import { POManager } from '../pageobjects/POManager.js';
 
 export const test = base.extend({
-  /** Full POManager — use when a single test needs both page objects. */
+  /** Use when one test needs multiple page objects. */
   poManager: async ({ page }, use) => {
     await use(new POManager(page));
   },
 
-  /** LoginPage shortcut — tests that only interact with the login screen. */
+  /** Shortcut for login-page tests. */
   loginPage: async ({ page }, use) => {
     await use(new POManager(page).getLoginPage());
   },
 
-  /** InventoryPage shortcut — tests that only interact with the dashboard. */
+  /** Shortcut for inventory-page tests. */
   inventoryPage: async ({ page }, use) => {
     await use(new POManager(page).getInventoryPage());
   },
 
   /**
-   * authenticatedPage — navigates to the login page, logs in with stored
-   * credentials, then yields { loginPage, inventoryPage } to the test.
-   *
-   * Use this fixture in any test that requires a logged-in starting state
-   * to keep each spec free of boilerplate navigation/auth steps.
+  * Starts from a logged-in dashboard state.
+  * Use this in tests that require authentication.
    */
   authenticatedPage: async ({ page }, use) => {
     const poManager   = new POManager(page);

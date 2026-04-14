@@ -1,15 +1,12 @@
 /**
  * pageobjects/BasePage.js
- * Abstract base class for all Page Objects.
+ * Base class used by all page objects.
  *
- * Responsibilities:
- *  - Centralised, labelled logging (gated by DEBUG env var)
- *  - Robust waits with explicit error messages
- *  - Fill / click / select helpers with built-in validation
- *  - Visibility, text, count and URL assertion helpers
- *  - Screenshot capture on failure
- *
- * All page objects extend this to guarantee consistency.
+ * Keeps common helpers in one place:
+ * - navigation and waits
+ * - safe interactions (fill/click/select)
+ * - reusable assertions
+ * - optional debug logs and screenshots
  */
 
 import { expect } from '@playwright/test';
@@ -29,7 +26,7 @@ export class BasePage {
     this.navigationTimeout = 15_000;
   }
 
-  // ─── Navigation ────────────────────────────────────────────────────────────
+  // Navigation helpers
 
   /**
    * Navigate to a URL or path.
@@ -65,7 +62,7 @@ export class BasePage {
     }
   }
 
-  // ─── Element interaction ────────────────────────────────────────────────────
+  // Interaction helpers
 
   /**
    * Wait for an element to be attached to the DOM.
@@ -162,7 +159,7 @@ export class BasePage {
     }
   }
 
-  // ─── Assertions ─────────────────────────────────────────────────────────────
+  // Assertion helpers
 
   /**
    * Assert an element is visible.
@@ -267,7 +264,7 @@ export class BasePage {
     }
   }
 
-  // ─── Locator factory shortcuts ───────────────────────────────────────────────
+  // Locator shortcuts
 
   /** @param {string} role @param {object} [options] */
   locatorByRole(role, options = {}) {
@@ -319,7 +316,7 @@ export class BasePage {
     await this.clickElement(locator, elementName);
   }
 
-  // ─── Logging & diagnostics ───────────────────────────────────────────────────
+  // Logging and diagnostics
 
   /** @param {string} message */
   log(message) {
